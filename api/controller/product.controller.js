@@ -1,17 +1,18 @@
 import Product from "../models/product.model.js";
 import mongoose from "mongoose";
+import Category from "../models/category.model.js";
 
 const deleteProduct = async (req, res, next) => {
   try {
     const id = req.params.id;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      res.status(400).json({ error: "Product Id is required" });
+      return res.status(400).json({ error: "Product Id is required" });
     }
 
-    const product = await Product.find({ id });
+    const product = await Product.findById( id );
     if (!product) {
-      res.status(404).json({ error: "Product not found" });
+      return res.status(404).json({ error: "Product not found" });
     }
 
     await Product.findByIdAndDelete(id);
@@ -26,18 +27,28 @@ const deleteProduct = async (req, res, next) => {
 
 const addProduct = async (req, res, next) => {
   try {
-    const { name, description, price, quantity, image } = req.body;
-    if (!name || !description || !price || !image) {
-      res
-        .status(404)
-        .json({ error: "Name, Description,Price and image is Required" });
+    const { name, description, price, quantity, image, categoryId } = req.body;
+    if (!name || !description || !price || !image || !categoryId) {
+      res.status(404).json({
+        error: "Name, Description, Price, category and image is Required",
+      });
     }
+    if (!mongoose.Types.ObjectId.isValid(categoryId)) {
+      return res.status(400).json({ error: "Invalid Category ID format." });
+    }
+
+    const categoryExists = await Category.findById(categoryId);
+    if (!categoryExists) {
+      return res.status(404).json({ error: "Category not found." });
+    }
+
     const newProduct = new Product({
       name,
       description,
       price,
       quantity,
       image,
+      categoryId,
     });
     const savedProduct = await newProduct.save();
     res.status(201).json({
@@ -56,7 +67,9 @@ const updateProduct = async (req, res, next) => {
       return res.status(400).json({ error: "Product Id is required" });
     }
     const updateData = req.body;
-
+    if(!mongoose.Types.ObjectId.isValid(updateData.categoryId)){
+      return res.status(400).json({ error: "Invalid Category ID." });
+    }
     const existingProduct = await Product.findById(productId);
     if (!existingProduct) {
       return res.status(404).json({ error: "Product not Found" });

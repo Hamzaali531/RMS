@@ -22,6 +22,11 @@ const productSchema = mongoose.Schema(
     quantity: {
       type: Number,
     },
+    categoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      required: true,
+    },
   },
   {
     timestamps: true,
